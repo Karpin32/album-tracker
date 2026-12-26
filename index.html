@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앨범 초동 기록</title>
+<meta name="description" content="한터 실시간 음반차트 기준 초동 판매 기록 (팬 제작 비공식)">
+<style>
+:root { color-scheme:light dark; --bg:#e6eee9; --card:#fff; --ink:#13211b; --mut:#56685f; --line:#d5dfd9; --us:#0a8f63; --them:#8a5bd6; --soft:#d9efe5; --deep:#0d3b2b; --on:#fff; --ondim:#a9cfbf; }
+@media (prefers-color-scheme:dark) { :root { --bg:#0d1411; --card:#17201c; --ink:#e8f0ec; --mut:#9aaca3; --line:#2b3832; --us:#1fa577; --them:#9a72e0; --soft:#1c3a2e; --deep:#103d2d; } }
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif; font-variant-numeric:tabular-nums; word-break:keep-all; }
+h1,h2,p,ol { margin:0; padding:0; }
+.wrap { max-width:1080px; margin:0 auto; padding:16px 16px 40px; display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+.top { background:var(--deep); color:var(--on); border-radius:24px; padding:24px 22px; }
+.top .dim { color:var(--ondim); font-size:14px; }
+h1 { font-size:24px; line-height:1.25; overflow-wrap:anywhere; }
+.count { font-size:clamp(46px,14vw,76px); font-weight:800; line-height:1.1; letter-spacing:-.04em; margin:26px 0 4px; }
+.count small { font-size:.32em; letter-spacing:0; margin-left:.2em; font-weight:600; }
+.goal { margin-top:22px; }
+.goal div { height:10px; border-radius:5px; background:rgba(255,255,255,.16); overflow:hidden; margin:8px 0; }
+.goal i { display:block; height:100%; background:#fff; border-radius:0 5px 5px 0; }
+.goal p { display:flex; justify-content:space-between; gap:12px; font-size:14px; }
+.box { background:var(--card); border-radius:20px; padding:20px 18px; min-width:0; }
+h2 { font-size:17px; margin-bottom:14px; }
+.sub { color:var(--mut); font-size:13px; }
+.warn { background:var(--card); border-radius:14px; padding:12px 16px; font-weight:600; }
+/* 날짜 고르기: 막대 자체가 버튼 */
+.days { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; }
+.days button { font:inherit; color:inherit; background:none; border:0; border-radius:12px; padding:8px 0; cursor:pointer; min-width:0; }
+.days button:disabled { cursor:default; color:var(--mut); }
+.days button[aria-pressed=true] { background:var(--soft); }
+.days button:focus-visible { outline:2px solid var(--us); }
+.days .col { height:110px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:12px; }
+.days .col i { width:min(24px,60%); background:var(--us); border-radius:4px 4px 0 0; margin-top:4px; }
+.days b { display:block; font-size:13px; margin-top:6px; }
+.days em { display:block; font-style:normal; font-size:12px; color:var(--mut); }
+.pick { border-top:1px solid var(--line); margin-top:14px; padding-top:16px; }
+.pick header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 16px; margin-bottom:12px; }
+.pick header b { font-size:24px; letter-spacing:-.02em; }
+.hours { display:flex; align-items:flex-end; gap:2px; height:112px; border-bottom:1px solid var(--line); }
+.hours span { flex:1; height:100%; display:flex; align-items:flex-end; min-width:0; cursor:default; }
+.hours i { display:block; width:100%; max-width:28px; margin:0 auto; background:var(--us); border-radius:4px 4px 0 0; }
+.hours span:hover, .hours span.on { background:var(--soft); }
+.ticks { display:flex; gap:2px; font-size:11px; color:var(--mut); }
+.ticks span { flex:1; text-align:center; min-width:0; white-space:nowrap; }
+.read { min-height:22px; margin:8px 0 18px; font-size:13px; color:var(--mut); }
+.vers { display:grid; gap:12px; }
+.vers p { display:flex; justify-content:space-between; gap:12px; }
+.vers div div { height:6px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:4px; }
+.vers i { display:block; height:100%; background:var(--us); }
+/* 날짜별 두 줄 막대 */
+.key { display:flex; gap:18px; font-size:13px; margin-bottom:8px; }
+.key i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+i.t { background:var(--them); } i.u { background:var(--us); }
+.duel button { display:grid; grid-template-columns:50px minmax(0,1fr); gap:0 8px; align-items:center; font-size:13px; }
+.pair { display:grid; grid-template-columns:minmax(0,1fr) 58px; gap:2px 8px; align-items:center; }
+.bar i { display:block; height:14px; min-width:2px; border-radius:0 4px 4px 0; } .num { text-align:right; }
+.duel button, .steps button { width:100%; font-family:inherit; color:inherit; background:none; border:0; border-radius:12px; text-align:left; cursor:pointer; }
+.duel button { padding:7px 6px; } .duel button[aria-expanded=true], .steps button[aria-expanded=true] { background:var(--soft); }
+.duel button:focus-visible, .steps button:focus-visible { outline:2px solid var(--us); }
+.more { padding:8px 12px 12px; font-size:13px; } .more p { display:flex; justify-content:space-between; gap:12px; }
+/* 목표와 이미지 저장 */
+.goals { list-style:none; margin:0 0 14px; padding:0; }
+.goals li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); }
+.goals li.yes b::before { content:"✓ "; color:var(--us); } .goals li:not(.yes) { color:var(--mut); }
+.save { font:inherit; font-weight:700; color:#fff; background:var(--deep); border:0; border-radius:12px; padding:12px 14px; width:100%; cursor:pointer; }
+.save:focus-visible, dialog button:focus-visible { outline:3px solid var(--us); outline-offset:2px; }
+.pairbtn { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+dialog { border:0; border-radius:20px; padding:16px; width:min(420px,calc(100vw - 24px)); background:var(--card); color:var(--ink); }
+dialog::backdrop { background:rgba(0,0,0,.6); }
+dialog img { display:block; width:auto; max-width:100%; max-height:62vh; margin:0 auto 12px; border-radius:12px; }
+dialog .plain { background:none; color:inherit; border:1px solid var(--line); }
+/* 기록 사다리: 많이 팔린 순서 */
+.steps { list-style:none; }
+.steps button { display:grid; font-size:15px; font-weight:inherit; grid-template-columns:26px minmax(0,1fr) auto; gap:10px; align-items:center; padding:9px 8px; border-radius:12px; }
+.steps button > span:first-child { color:var(--mut); font-weight:700; text-align:center; }
+.steps li.us { background:var(--soft); border-radius:12px; font-weight:700; } .steps .more { font-weight:400; }
+.steps small { display:block; color:var(--mut); font-size:12px; font-weight:400; }
+.scroll { overflow-x:auto; } table { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+th,td { padding:7px 6px; text-align:right; white-space:nowrap; border-top:1px solid var(--line); } th { color:var(--mut); font-weight:500; } th:first-child,td:first-child { text-align:left; }
+tr.sum td { font-weight:700; background:var(--soft); }
+summary { cursor:pointer; font-weight:700; }
+footer { color:var(--mut); font-size:13px; } a { color:inherit; }
+@media (min-width:900px) {
+  .wrap { grid-template-columns:minmax(0,5fr) minmax(0,7fr); align-items:start; padding-top:28px; }
+  .side,.main { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); } .warn,footer { grid-column:1/-1; } .top { padding:32px 28px; }
+}
+@media (max-width:899px) { .side,.main { display:contents; } .ladder { order:3; } .byver { order:2; } #dayBox { order:1!important; } .main > * { order:2; } footer { order:4; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="warn" id="warn" hidden></p>
+  <div class="side">
+    <section class="top" aria-live="polite">
+      <p class="dim" id="who"></p><h1 id="name"></h1>
+      <p class="count" id="count"></p><p class="dim" id="when"></p>
+      <div class="goal" id="goal" hidden></div>
+    </section>
+    <section class="box ladder"><h2>기록 사다리</h2><p class="sub" style="margin:-10px 0 8px">앨범을 누르면 차이가 나와요</p><ol class="steps" id="steps"></ol></section>
+    <section class="box byver" id="verBox"><h2>버전별 초동</h2><p class="sub" id="verNote" style="margin:-10px 0 14px"></p><div class="vers" id="verAll"></div></section>
+  </div>
+  <div class="main">
+    <section class="box" id="dayBox"><h2>날짜를 눌러 자세히 보기</h2><div class="days" id="days"></div><div class="pick" id="pick"></div></section>
+    <section class="box" id="shareBox"><h2>이미지로 저장</h2><div class="pairbtn"><button class="save" data-card="solo">이번 앨범만</button><button class="save" data-card="versus" id="versusBtn"></button></div></section>
+    <section class="box" id="goalBox"><h2>목표 달성</h2><ul class="goals" id="goals"></ul><button class="save" data-card="goals" id="goalBtn">목표 달성 이미지 저장</button></section>
+    <section class="box" id="duelBox"><h2 id="duelTitle"></h2><p class="sub" style="margin:-10px 0 12px">줄을 누르면 자세한 숫자가 나와요</p><p class="key" id="key"></p><div class="duel" id="duel"></div></section>
+    <section class="box" id="tableBox"><details><summary>표로 전체 보기</summary><div class="scroll"><table id="table"></table></div></details></section>
+  </div>
+  <footer>숫자는 <a href="https://www.hanteochart.com/ko/charts/album/real" target="_blank" rel="noopener">한터 실시간 음반차트</a> 100위 안에 든 버전의 합계라서 공식 초동과 다를 수 있습니다. 팬이 만든 비공식 페이지입니다.</footer>
+</div>
+<dialog id="shot" aria-label="저장할 이미지"><img id="shotImg" alt=""><p class="sub" style="text-align:center;margin-bottom:12px">저장이 안 되면 이미지를 길게 눌러 저장하세요</p><div class="pairbtn"><button class="save" id="shotSave">저장</button><button class="save plain" id="shotClose">닫기</button></div></dialog>
+<script src="aggregate.js"></script>
+<script src="card.js"></script>
+<script src="demo.js"></script>
+<script>
+const $ = id => document.getElementById(id), WEEK = 7, HOUR = 3600000;
+const n = x => Math.round(x).toLocaleString('ko-KR');
+const diff = x => (x < 0 ? '−' : '+') + n(Math.abs(x));
+const short = x => x >= 10000 ? (x / 10000).toFixed(1).replace('.0', '') + '만' : n(x);
+const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const dateOf = ms => new Date(ms + 9 * HOUR).toISOString().slice(0, 10);
+const md = k => `${+k.slice(5, 7)}/${+k.slice(8)}`, dow = k => '일월화수목금토'[new Date(k).getUTCDay()];
+const slotName = s => s === 9 ? '오전 10시까지' : s === 24 ? '자정 이후 반영' : `${s}시대`;
+const demo = window.DEMO || new URLSearchParams(location.search).get('demo');
+const json = async u => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw Object.assign(new Error(`${u} ${r.status}`), { status: r.status }); return r.json(); };
+let cfg, where, chosen = null, last = null;
+const open = { duel: null, steps: null };   // 펼친 줄은 자동 갱신 뒤에도 유지
+const lines = a => `<div class="more">${a.map(([k, v]) => `<p><span>${safe(k)}</span><b>${v}</b></p>`).join('')}</div>`;
+
+// 기록이 있는 곳: 설정의 저장소 → github.io 주소에서 추정 → 같은 폴더
+function dataHome(repo) {
+  const own = location.hostname.endsWith('.github.io') && location.hostname.slice(0, -10);
+  const r = repo || (own && `${own}/${location.pathname.split('/')[1] || location.hostname}`);
+  return r ? `https://raw.githubusercontent.com/${r}/data/` : 'data/';
+}
+
+async function update() {
+  let history = [], status = null, now = Date.now(), msg = '';
+  if (demo) {
+    const d = demoData(cfg, demo === 'late');
+    show(d.cfg, d.history, { checked: new Date(d.now).toISOString() }, d.now, '화면을 보여 주기 위해 지어낸 숫자입니다. 실제 판매량이 아닙니다.');
+    return;
+  }
+  if (cfg.release && dateOf(now) >= cfg.release) {
+    try {
+      [history, status] = await Promise.all([json(where + 'history.json'), json(where + 'status.json')]);
+      if (status.key !== [cfg.artist, cfg.album, cfg.release].join('|')) { history = []; status = null; }
+    } catch (e) {
+      if (e.status !== 404 && last) return;
+      history = []; status = null;
+      if (e.status !== 404) msg = '기록을 불러오지 못했습니다. 1분 뒤 다시 시도합니다.';
+    }
+    const late = status ? Math.floor((now - Date.parse(status.checked)) / HOUR) : 0;
+    if (late >= 2) msg = `수집이 ${late}시간째 멈춰 있어 최신 숫자가 아닐 수 있습니다.`;
+  }
+  show(cfg, history, status, now, msg);
+}
+
+let shown;
+function show(...args) {
+  const [c, history, status, now, msg] = shown = args;
+  const today = dateOf(now), nth = c.release ? Tracker.dayIndex(c.release, today) : -1;
+  const { days, total, series } = c.release ? Tracker.aggregate(history, c.release) : { days: [], total: 0, series: [] };
+  const seen = days.filter(d => d.sold != null), week = days.slice(0, WEEK), after = days.slice(WEEK).filter(d => d.sold != null);
+  const now7 = seen.filter(d => d.i < WEEK).pop(), first = now7 ? now7.cum : 0, over = nth >= WEEK;
+  const stampOf = t => `${md(t.slice(0, 10))} ${t.slice(11)}`;
+  const goals = Tracker.reach(series, c.goals || []).map(x => ({ ...x, name: `${short(x.goal)} 장`, left: x.goal - total, when: x.t && `${Tracker.dayIndex(c.release, x.t.slice(0, 10)) + 1}일째 ${stampOf(x.t)}` }));
+  const at = now7?.i, rivalAt = now7 && c.rival?.daily?.[at] != null;
+  last = { c, days, week, after, seen, today, card: now7 && {
+    artist: c.artist, album: c.album, first, days: week, goals, rival: c.rival, at, live: !over && now7.key === today, demo: !!demo,
+    label: over ? '초동 판매량' : `발매 ${nth + 1}일째 초동 누적`, site: demo || !location.host ? '' : location.host,
+    stamp: stampOf(new Date(Date.parse(status.checked) + 9 * HOUR).toISOString().slice(0, 16)),
+  } };
+  $('shareBox').hidden = !now7; $('goalBox').hidden = !now7 || !goals.length;
+  $('versusBtn').hidden = !rivalAt; $('versusBtn').textContent = rivalAt ? `${c.rival.name}와 비교` : '';
+  $('goalBtn').hidden = !goals.some(x => x.t);
+  $('goals').innerHTML = goals.map(x => `<li class="${x.t ? 'yes' : ''}"><b>${x.name}</b><span>${x.t ? x.when : n(x.left) + '장 남음'}</span></li>`).join('');
+  $('warn').hidden = !msg; $('warn').textContent = msg;
+  document.title = `${c.artist} ${c.album || c.kind} 초동 기록`;
+  $('who').textContent = [c.artist, c.kind, c.release && c.release.replace(/-/g, '.')].filter(Boolean).join(' / ');
+  $('name').textContent = c.album || '다음 앨범을 기다리고 있어요';
+
+  if (nth < 0) {
+    $('count').textContent = c.release ? `D-${-nth}` : 'D-?';
+    $('when').textContent = c.release ? '발매일부터 자동으로 집계합니다' : '발매일이 아직 정해지지 않았습니다';
+  } else if (!now7) { $('count').textContent = '집계 전'; $('when').textContent = '첫 기록을 기다리고 있습니다'; }
+  else {
+    $('count').innerHTML = `${n(first)}<small>장</small>`;
+    $('when').textContent = (over ? `초동 마감, 지금까지 모두 ${n(total)}장` : `발매 ${nth + 1}일째 초동`) +
+      ` / ${new Date(status.checked).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' })} 확인`;
+  }
+
+  // 다음으로 넘을 기록
+  const rank = [...c.past].sort((a, b) => a.sales - b.sales), best = rank[rank.length - 1], next = rank.find(p => p.sales > first);
+  $('goal').hidden = !now7;
+  if (now7) {
+    const g = next || best, pct = first / g.sales * 100;
+    $('goal').innerHTML = `<p><span>${next ? `${safe(g.name)} 기록까지` : `${safe(g.name)} 기록을 넘었어요`}</span><b>${next ? n(g.sales - first) + '장' : diff(first - g.sales) + '장'}</b></p><div><i style="width:${Math.min(100, pct)}%"></i></div><p class="dim"><span>역대 최고 ${safe(best.name)} ${n(best.sales)}장</span><span>${(first / best.sales * 100).toFixed(1)}%</span></p>`;
+  }
+  const steps = [...rank, ...(now7 ? [{ name: c.album, sales: first, us: 1, date: over ? '초동 마감' : '집계 중' }] : [])].sort((a, b) => b.sales - a.sales);
+  const tell = (p, i) => {
+    if (!now7) return p === best ? [['역대 최고 기록', n(p.sales) + '장']] : [[`${best.name}까지`, n(best.sales - p.sales) + '장'], [`${best.name}의`, (p.sales / best.sales * 100).toFixed(1) + '%']];
+    if (p.us) return [i && [`${steps[i - 1].name}까지`, n(steps[i - 1].sales - first) + '장'], steps[i + 1] && [`${steps[i + 1].name}보다`, diff(first - steps[i + 1].sales) + '장']].filter(Boolean);
+    return [[first >= p.sales ? '지금 앞선 장수' : '넘기까지 남은 장수', n(Math.abs(first - p.sales)) + '장'], ['이 앨범 초동 대비', (first / p.sales * 100).toFixed(1) + '%']];
+  };
+  $('steps').innerHTML = steps.map((p, i) => { const id = p.us ? 'us' : p.name, on = open.steps === id; return `<li class="${p.us ? 'us' : ''}"><button data-id="${safe(id)}" aria-expanded="${on}"><span>${i + 1}</span><span>${safe(p.name)}<small>${safe([p.date, p.title].filter(Boolean).join(' / '))}</small></span><span>${n(p.sales)}</span></button>${on ? lines(tell(p, i)) : ''}</li>`; }).join('');
+
+  // 날짜별 누적: 위 막대는 이전 앨범, 아래 막대는 이번 앨범. 이전 기록이 없는 날은 이번 앨범만
+  const r = c.rival, old = r?.daily || [], hasOld = old.some(v => v != null), scale = Math.max(1, first, ...old.filter(v => v != null));
+  $('duelBox').hidden = !hasOld && !now7;
+  $('duelTitle').textContent = !hasOld ? '날짜별 누적' : now7 ? `${r.name}와 날짜별 누적 비교` : `${r.name}의 날짜별 누적`;
+  $('key').hidden = !(hasOld && now7);
+  $('key').innerHTML = hasOld ? `<span><i class="t"></i>${safe(r.name)}</span><span><i class="u"></i>${safe(c.album || '')}</span>` : '';
+  const bar = (kind, v) => v == null ? '' : `<span class="bar"><i class="${kind}" style="width:${v / scale * 100}%"></i></span><span class="num">${n(v)}</span>`;
+  $('duel').innerHTML = Array.from({ length: WEEK }, (_, i) => {
+    const v = old[i], u = week[i]?.cum, both = v != null && u != null, live = u != null && i === nth;
+    if (v == null && u == null) return '';
+    const on = open.duel === String(i), prev = i ? old[i - 1] : 0, info = [];
+    if (both) info.push(['누적 차이', diff(u - v) + '장'], [`${r.name} 대비`, (u / v * 100).toFixed(1) + '%']);
+    if (v != null && prev != null) info.push([`${r.name} 이날 하루`, n(v - prev) + '장']);
+    if (u != null) info.push([`${c.album} 이날 하루`, n(week[i].sold) + '장']);
+    return `<button data-id="${i}" aria-expanded="${on}"><span>${i + 1}일째${live ? '<br><span class="sub">진행 중</span>' : ''}</span><span class="pair">${bar('t', v)}${bar('u', u)}</span></button>${on ? lines(info) : ''}`;
+  }).join('');
+
+  $('dayBox').hidden = $('tableBox').hidden = !seen.length;
+  $('verBox').hidden = !now7;
+  if (now7) {
+    $('verNote').textContent = `${over ? '7일 합계' : `${now7.i + 1}일째까지 합계`} ${n(first)}장`;
+    $('verAll').innerHTML = versBars(addUp(week), first);
+  }
+  if (seen.length) {
+    if (chosen == null || !(chosen === 'after' ? after.length : days[chosen]?.sold != null)) chosen = seen[seen.length - 1].i < WEEK ? seen[seen.length - 1].i : 'after';
+    drawDays(); drawTable();
+  }
+}
+
+// 버전별 합계와 막대
+const addUp = list => { const o = {}; for (const d of list) for (const k in d.ver) o[k] = (o[k] || 0) + d.ver[k]; return o; };
+const versBars = (ver, all) => Object.entries(ver).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><p><span>${safe(k)}</span><span><b>${n(v)}</b> <span class="sub">${all ? (v / all * 100).toFixed(1) : 0}%</span></span></p><div><i style="width:${all ? v / all * 100 : 0}%"></i></div></div>`).join('');
+
+function drawDays() {
+  const { week, after, today } = last, rest = after.reduce((a, d) => a + d.sold, 0);
+  const cells = week.map(d => ({ id: d.i, v: d.sold, a: `${d.i + 1}일`, b: `${md(d.key)} ${dow(d.key)}` }));
+  if (after.length) cells.push({ id: 'after', v: rest, a: '이후', b: `${after.length}일` });
+  const top = Math.max(1, ...cells.map(x => x.v || 0));
+  $('days').innerHTML = cells.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === chosen}" ${x.v == null ? 'disabled' : ''}><span class="col">${x.v == null ? '' : short(x.v)}<i style="height:${x.v == null ? 0 : Math.max(2, x.v / top * 84)}px"></i></span><b>${x.a}</b><em>${x.b}</em></button>`).join('');
+  const isAfter = chosen === 'after', d = isAfter ? null : week[chosen];
+  const ver = addUp(isAfter ? after : [d]);
+  const sold = isAfter ? rest : d.sold;
+  const bars = isAfter ? after.slice(-21).map(x => ({ v: x.sold, tick: md(x.key), say: `${md(x.key)} (${dow(x.key)})` }))
+    : Array.from({ length: 16 }, (_, k) => k + 9).map(s => ({ v: d.slots[s] || 0, tick: s === 9 ? '~10' : s === 24 ? '밤' : s, say: slotName(s) }));
+  const h = Math.max(1, ...bars.map(x => x.v)), gap = Math.ceil(bars.length / 8), peak = bars.reduce((a, b) => b.v > a.v ? b : a);
+  const tell = b => `${b.say} ${diff(b.v)}장`, idle = `가장 많이 팔린 때: ${tell(peak)}`;
+  $('pick').innerHTML = `<header><span>${isAfter ? '초동 이후' : `${d.i + 1}일째, ${md(d.key)} (${dow(d.key)})${d.key === today ? ' 집계 중' : ''}`}</span><b>${n(sold)}장</b></header>
+    <p class="sub">${isAfter ? '날짜별' : '차트에 반영된 시각별'} 판매량</p>
+    <div class="hours">${bars.map((b, i) => `<span data-b="${i}"><i style="height:${Math.max(0, b.v) / h * 96}%"></i></span>`).join('')}</div>
+    <div class="ticks">${bars.map((b, i) => `<span>${i % gap ? '' : b.tick}</span>`).join('')}</div><p class="read" id="read">${idle}</p>
+    <div class="vers">${versBars(ver, sold)}</div>`;
+  const hs = $('pick').querySelector('.hours');
+  const point = e => { const s = e.target.closest('[data-b]'); if (!s) return; hs.querySelector('.on')?.classList.remove('on'); s.classList.add('on'); $('read').textContent = tell(bars[s.dataset.b]); };
+  hs.onpointerover = hs.onpointerdown = point;
+  hs.onpointerleave = e => { if (e.pointerType === 'mouse') { hs.querySelector('.on')?.classList.remove('on'); $('read').textContent = idle; } };
+}
+$('days').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  chosen = b.dataset.id === 'after' ? 'after' : +b.dataset.id; drawDays();
+  $('days').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+};
+
+for (const id of ['duel', 'steps']) $(id).onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  open[id] = open[id] === b.dataset.id ? null : b.dataset.id;
+  show(...shown);
+  [...$(id).querySelectorAll('button')].find(x => x.dataset.id === b.dataset.id)?.focus({ preventScroll: true });
+};
+
+let shot;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-card]'); if (!b || !last?.card) return;
+  const kind = b.dataset.card, cv = Card[kind](last.card);
+  shot = { cv, name: `album-${kind}-${last.today}.png` };
+  $('shotImg').src = cv.toDataURL('image/png'); $('shotImg').alt = b.textContent;
+  $('shot').showModal();
+});
+$('shotClose').onclick = () => $('shot').close();
+$('shotSave').onclick = () => shot.cv.toBlob(blob => {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: shot.name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}, 'image/png');
+
+function drawTable() {
+  const names = [...new Set(last.seen.flatMap(d => Object.keys(d.ver)))];
+  const row = d => `<tr><td>${md(d.key)} ${dow(d.key)}</td><td>${n(d.sold)}</td><td>${n(d.cum)}</td>${names.map(k => `<td>${d.ver[k] == null ? '' : n(d.ver[k])}</td>`).join('')}</tr>`;
+  const sumRow = (label, list) => { const v = addUp(list), all = Tracker.sum(v); return `<tr class="sum"><td>${label}</td><td>${n(all)}</td><td></td>${names.map(k => `<td>${n(v[k] || 0)}</td>`).join('')}</tr>`; };
+  const w = last.week.filter(d => d.sold != null);
+  $('table').innerHTML = `<tr><th>날짜</th><th>하루</th><th>누적</th>${names.map(k => `<th>${safe(k)}</th>`).join('')}</tr>` +
+    w.map(row).join('') + sumRow('초동 합계', w) + (last.after.length ? last.after.map(row).join('') + sumRow('전체 합계', last.seen) : '');
+}
+
+(async () => {
+  cfg = window.CONFIG || await json('config.json'); where = dataHome(cfg.repo);
+  await update();
+  if (demo) return;
+  setInterval(() => document.hidden || update(), 60000);
+  document.addEventListener('visibilitychange', () => document.hidden || update());
+})().catch(e => { $('name').textContent = '페이지를 불러오지 못했습니다'; $('warn').hidden = false; $('warn').textContent = `새로고침해 주세요. (${e.message})`; });
+</script>
+</body>
+</html>

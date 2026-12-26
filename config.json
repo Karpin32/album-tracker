@@ -1,0 +1,22 @@
+{
+  "repo": "Karpin32/album-tracker",
+  "artist": "RESCENE",
+  "artistMatch": ["리센느", "RESCENE"],
+  "album": null,
+  "albumMatch": [],
+  "kind": "다음 앨범",
+  "release": null,
+  "goals": [100000, 300000, 500000, 700000, 1000000],
+  "rival": {
+    "name": "PULSE",
+    "daily": [131893, 225592, 289391, 412158, 459638, 462603, 602686]
+  },
+  "past": [
+    { "name": "Re:Scene", "date": "2024.03.26", "title": "UhUh", "sales": 34100 },
+    { "name": "SCENEDROME", "date": "2024.08.27", "title": "LOVE ATTACK, Pinball", "sales": 33700 },
+    { "name": "Glow Up", "date": "2025.02.05", "title": "Glow Up", "sales": 41300 },
+    { "name": "Dearest", "date": "2025.07.02", "title": "Deja Vu", "sales": 88200 },
+    { "name": "lip bomb", "date": "2025.11.25", "title": "Heart Drop, Bloom", "sales": 104400 },
+    { "name": "PULSE", "date": "2026.11.03", "title": "with", "sales": 602686 }
+  ]
+}

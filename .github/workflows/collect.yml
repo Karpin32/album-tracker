@@ -1,0 +1,42 @@
+name: collect
+on:
+  schedule:
+    # 발매 첫 7일은 5분마다, 그 뒤는 10분마다 (GitHub 사정으로 늦어질 수 있음)
+    - cron: '3-59/10 * * * *'
+    - cron: '8-59/10 * * * *'   # 첫 7일에만 수집
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      # 기록은 data 브랜치에만 쌓는다 → main(사이트)은 재배포되지 않는다
+      - name: data 브랜치 준비
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth 1 origin data
+            git worktree add -B data data FETCH_HEAD
+          else
+            git worktree add --detach data
+            cd data && git checkout --orphan data && git rm -rfq .
+          fi
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/collect.js
+        env:
+          DATA_DIR: data
+          FIRST_WEEK_ONLY: ${{ github.event.schedule == '8-59/10 * * * *' && '1' || '' }}
+      - name: 기록 저장
+        working-directory: data
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "data: $(jq -r .chart status.json)"
+          git push origin HEAD:data

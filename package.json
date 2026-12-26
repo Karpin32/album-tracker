@@ -1,0 +1,10 @@
+{
+  "name": "album-tracker",
+  "private": true,
+  "description": "앨범 초동 판매량 트래커 (한터 실시간 음반차트)",
+  "scripts": {
+    "collect": "node scripts/collect.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
