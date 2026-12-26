@@ -17,9 +17,16 @@ async function readChart() {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
   try {
     const page = await browser.newPage({ locale: 'ko-KR', viewport: { width: 1280, height: 1000 } });
-    await page.goto(CHART, { waitUntil: 'domcontentloaded', timeout: 60000 });
     const board = page.locator('.chart-real').first(), lines = board.locator('.rank-data');
-    await lines.first().waitFor({ timeout: 45000 });
+    const stampNow = async () => (await page.locator('body').innerText()).match(/집계 기준[^\n]*/)?.[0].match(/(\d{4})\.(\d\d)\.(\d\d)\s+(\d\d:\d\d)/);
+    // 한터가 저장해 둔 옛 페이지를 먼저 줄 때가 있다. 집계 시각이 20분 넘게 지났으면 한 번만 다시 연다
+    for (let i = 0; i < 2; i++) {
+      await page.goto(CHART, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await lines.first().waitFor({ timeout: 45000 });
+      const s = await stampNow();
+      if (s && Date.now() - Date.parse(`${s[1]}-${s[2]}-${s[3]}T${s[4]}:00+09:00`) < 20 * 60000) break;
+      if (i === 0) await page.waitForTimeout(3000);
+    }
 
     // 판매량은 줄보다 늦게 채워진다. 첫 화면이 다 차기 전에 펼치면 숫자가 비어 버리므로 먼저 기다린다
     for (let i = 0; i < 40; i++) {
@@ -39,7 +46,7 @@ async function readChart() {
       if (rows.length < TARGET && await more.isVisible().catch(() => false)) await more.click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(400);
     }
-    const stamp = (await page.locator('body').innerText()).match(/집계 기준[^\n]*/)?.[0].match(/(\d{4})\.(\d\d)\.(\d\d)\s+(\d\d:\d\d)/);
+    const stamp = await stampNow();
     if (!stamp) throw new Error('차트 집계 시각을 찾지 못함');
     return { stamp: `${stamp[1]}-${stamp[2]}-${stamp[3]}T${stamp[4]}`, texts, rows };
   } finally { await browser.close(); }
