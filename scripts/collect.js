@@ -17,18 +17,27 @@ function label(name) {
 function findAlbum({ texts, rows }, cfg) {
   const artists = cfg.artistMatch.map(plain), titles = (cfg.albumMatch?.length ? cfg.albumMatch : [cfg.album]).map(plain);
   const ours = s => artists.some(a => plain(s).includes(a)) && titles.some(a => plain(s).includes(a));
-  const found = new Map();
+  const found = new Map(), healthy = rows.filter(Boolean).length >= rows.length * 0.8;
+  let blank = 0;
   texts.forEach((text, i) => {
     if (!ours(text)) return;
     const row = rows[i];
-    if (!row) throw new Error('우리 앨범 줄의 판매량을 읽지 못함');
+    if (!row) { blank++; return; }
     if (!artists.some(a => plain(row.artist).includes(a)) || !titles.some(a => plain(row.name).includes(a))) return;
     const l = label(row.name);
     found.set(found.has(l) ? row.name : l, { ...row, rank: row.rank ?? i + 1 });
   });
+  // 한터가 아래 순위 몇 줄의 판매량을 비워 두는 일이 있다. 다른 버전이 읽혔으면 그 버전만 건너뛴다
+  if (blank && (!found.size || !healthy)) throw new Error('우리 앨범 줄의 판매량을 읽지 못함');
   if (!found.size && texts.length < TARGET) throw new Error(`차트를 ${texts.length}위까지만 읽음`);
   const col = k => Object.fromEntries([...found].map(([l, row]) => [l, row[k]]));
   return { v: col('sales'), r: col('rank'), x: col('index'), names: col('name') };
+}
+
+// 한터의 집계 시각은 실제 판매량보다 늦을 때가 있어 확인한 시각(한국)을 기록 시각으로 쓴다. 너무 옛날 차트면 오류
+function timeOf(stamp, now) {
+  if (Math.abs(now - Date.parse(stamp + ':00+09:00')) > 12 * 3600000) throw new Error(`옛 차트가 내려옴: ${stamp}`);
+  return new Date(now + 9 * 3600000).toISOString().slice(0, 16);
 }
 
 // 새 기록이면 더하고 true. 같은 날 판매량이 그대로면 false (detail이면 순위·지수가 바뀌어도 기록)
@@ -48,7 +57,7 @@ async function main() {
   if (today < cfg.release) return console.log(`발매 전 (${cfg.release})`);
   if (process.env.FIRST_WEEK_ONLY && dayIndex(cfg.release, today) >= 7) return console.log('첫 7일이 지나 이번 회차는 건너뜀');
 
-  const attempt = async () => { const c = await readChart(); return { t: c.t, at: new Date().toISOString(), rows: c.texts.length, ...findAlbum(c, cfg) }; };
+  const attempt = async () => { const c = await readChart(); return { t: timeOf(c.stamp, Date.now()), chart: c.stamp, rows: c.texts.length, ...findAlbum(c, cfg) }; };
   const { names, ...entry } = await attempt().catch(async e => {
     console.log('20초 뒤 다시 시도:', e.message.split('\n')[0]);
     await new Promise(r => setTimeout(r, 20000));
@@ -62,9 +71,9 @@ async function main() {
   const history = known ? load(hf, []) : [], added = record(history, entry, dayIndex(cfg.release, today) < 7);
   if (added) fs.writeFileSync(hf, '[\n' + history.map(e => JSON.stringify(e)).join(',\n') + '\n]\n');
   // 값이 그대로여도 30분마다 확인 시각은 남긴다
-  if (added || !known || Date.now() - Date.parse(old.checked) >= 1800000) fs.writeFileSync(sf, JSON.stringify({ checked: new Date().toISOString(), chart: entry.t, key, names: { ...(known && old.names), ...names } }) + '\n');
+  if (added || !known || Date.now() - Date.parse(old.checked) >= 1800000) fs.writeFileSync(sf, JSON.stringify({ checked: new Date().toISOString(), chart: entry.chart, key, names: { ...(known && old.names), ...names } }) + '\n');
   console.log(entry.t, entry.v, '순위', entry.r, added ? '[저장]' : '[변화 없음]');
 }
 
-module.exports = { label, findAlbum, record, parseRow };
+module.exports = { label, findAlbum, record, parseRow, timeOf };
 if (require.main === module) main().catch(e => { console.error('수집 실패:', e.message); process.exit(1); });

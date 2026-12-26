@@ -9,7 +9,7 @@
   function isReset(prev, cur, hm) {
     const keys = Object.keys(prev);
     if (keys.length === Object.keys(cur).length && keys.every(k => cur[k] === prev[k])) return false;
-    if (hm >= '10:10' || sum(cur) < sum(prev) / 2) return true;
+    if (hm >= '10:40' || sum(cur) < sum(prev) / 2) return true;
     return hm >= '09:50' && keys.some(k => (cur[k] ?? 0) < prev[k]);
   }
 

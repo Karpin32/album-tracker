@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert');
 const { aggregate, reach } = require('../aggregate.js');
-const { label, findAlbum, record, parseRow } = require('../scripts/collect.js');
+const { label, findAlbum, record, parseRow, timeOf } = require('../scripts/collect.js');
 const H = a => a.map(([t, v]) => ({ t, v }));
 
 test('10시 전의 전날 값은 두 번 더하지 않는다', () => {
@@ -37,6 +37,16 @@ test('우리 앨범만 고르고, 못 읽은 줄은 오류', () => {
   assert.deepEqual(findAlbum(mk(['1\nNEW, A ver.\n리센느\n10\n1.0', '2\nNEW\n다른가수\n7\n1.0', '3\nOld\n리센느\n3\n1.0']), cfg), { v: { A: 10 }, r: { A: 1 }, x: { A: 1 }, names: { A: 'NEW, A ver.' } });
   assert.throws(() => findAlbum(mk(['1\nNEW, A ver.\n리센느\n-\n-']), cfg));
   assert.throws(() => findAlbum(mk(['1\nOld\n리센느\n3\n1.0']), cfg));
+});
+test('판매량이 빈 줄은 다른 버전이 읽혔을 때만 건너뛴다', () => {
+  const cfg = { artistMatch: ['리센느'], album: 'New' }, ok = '1\nNEW, A ver.\n리센느\n10\n1.0', blank = '9\nNEW, B ver.\n리센느\n4.5', mk = t => ({ texts: t, rows: t.map(parseRow) });
+  assert.deepEqual(findAlbum(mk([ok, ok.replace('NEW', 'X'), ok.replace('NEW', 'Y'), ok.replace('NEW', 'Z'), blank]), cfg).v, { A: 10 });
+  assert.throws(() => findAlbum(mk([ok, blank]), cfg));
+});
+test('기록 시각은 확인한 시각, 옛 차트는 거부', () => {
+  const now = Date.parse('2027-01-02T00:03:00+09:00');
+  assert.equal(timeOf('2027-01-01T23:20', now), '2027-01-02T00:03');
+  assert.throws(() => timeOf('2026-11-01T10:00', now));
 });
 test('첫 주에는 순위만 바뀌어도 기록하고, 누적은 그대로', () => {
   const h = [{ t: '2027-01-01T12:00', v: { A: 5 }, r: { A: 2 }, x: { A: 1 } }], e = { t: '2027-01-01T12:05', v: { A: 5 }, r: { A: 1 }, x: { A: 1 } };

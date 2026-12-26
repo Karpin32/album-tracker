@@ -38,5 +38,5 @@ jobs:
         run: |
           git add -A
           git diff --cached --quiet && exit 0
-          git commit -qm "data: $(jq -r .chart status.json)"
+          git commit -qm "data: $(jq -r .checked status.json)"
           git push origin HEAD:data
